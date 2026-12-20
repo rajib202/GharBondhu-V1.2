@@ -1,0 +1,6 @@
+{
+  "name": "GharSathi",
+  "description": "Your Property. Our Responsibility. Full-stack property management and home services platform for Dibrugarh, Assam.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0F2342" />
+    <title>Offline — GharBondhu</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      .card {
+        width: 100%;
+        max-width: 440px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 32px 24px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(15, 35, 66, 0.08);
+      }
+      .brand {
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #0f2342;
+        margin: 0 0 16px;
+      }
+      .brand span {
+        color: #ea580c;
+      }
+      .icon {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 16px;
+        border-radius: 14px;
+        background: #fff7ed;
+        color: #ea580c;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+        color: #0f2342;
+      }
+      p {
+        margin: 0 0 14px;
+        font-size: 14px;
+        line-height: 1.55;
+        color: #475569;
+      }
+      .privacy {
+        margin: 16px 0 22px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #f1f5f9;
+        color: #334155;
+        font-size: 12px;
+        line-height: 1.5;
+        text-align: left;
+      }
+      button {
+        width: 100%;
+        padding: 12px 18px;
+        border: none;
+        border-radius: 10px;
+        background: #0f2342;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #17325c;
+      }
+      .foot {
+        margin-top: 16px;
+        font-size: 12px;
+        color: #64748b;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <p class="brand">Ghar<span>Bondhu</span></p>
+      <div class="icon" aria-hidden="true">&#9888;</div>
+      <h1>You are currently offline</h1>
+      <p>
+        Please check your mobile data or Wi-Fi connection to view live bookings,
+        inspection reports, and payment updates.
+      </p>
+      <div class="privacy">
+        <strong>Privacy Protection:</strong> Private customer records, invoices,
+        addresses, and uploaded property photos are never stored in public browser
+        or service-worker caches.
+      </div>
+      <button type="button" onclick="window.location.reload()">
+        Try Again
+      </button>
+      <p class="foot">GharBondhu &middot; Assam, India</p>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-navy-950: #091529;
+  --color-navy-900: #0F2342;
+  --color-navy-800: #17325C;
+  --color-navy-700: #224478;
+  --color-saffron-600: #EA580C;
+  --color-saffron-700: #C2410C;
+  --color-saffron-50: #FFF7ED;
+  --color-gb-canvas: #F4F6F9;
+  --color-gb-surface: #FFFFFF;
+  --color-gb-subtle: #F8FAFC;
+  --color-gb-border: #E2E8F0;
+  --color-gb-text: #0F172A;
+  --color-gb-muted: #64748B;
+}
+
+:root {
+  --gb-primary: #0F2342;
+  --gb-primary-hover: #17325C;
+  --gb-accent: #EA580C;
+  --gb-accent-hover: #C2410C;
+  --gb-accent-soft: #FFF7ED;
+}
+
+.gb-theme-primary-text {
+  color: var(--gb-primary);
+}
+.gb-theme-primary-bg {
+  background-color: var(--gb-primary);
+}
+.gb-theme-primary-bg:hover {
+  background-color: var(--gb-primary-hover);
+}
+.gb-theme-accent-text {
+  color: var(--gb-accent);
+}
+.gb-theme-accent-bg {
+  background-color: var(--gb-accent);
+}
+.gb-theme-accent-bg:hover {
+  background-color: var(--gb-accent-hover);
+}
+.gb-theme-accent-soft {
+  background-color: var(--gb-accent-soft);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--color-gb-canvas);
+    color: var(--color-gb-text);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :where(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid rgba(15, 35, 66, 0.45);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes gbShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.gb-skeleton {
+  background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
+  background-size: 200% 100%;
+  animation: gbShimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .gb-skeleton {
+    animation: none !important;
+    background: #E2E8F0;
+  }
+}
+
+/* Smooth fade/translate for drawer/modal entries using compositor properties only */
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-panel-enter {
+  animation: panelEnter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
