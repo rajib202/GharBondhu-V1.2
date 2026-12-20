@@ -1,5 +1,5 @@
 import type { CookieOptions, NextFunction, Request, Response } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import type { SafeUser, UserRole } from '../../src/shared/types.ts';
 import {
   LEGACY_SESSION_COOKIE_NAME,

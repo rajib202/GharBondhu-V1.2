@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=24.0.0 <25.0.0"
   },
   "scripts": {
     "dev": "tsx server.ts",
@@ -55,6 +55,10 @@
     "@firebase/database": "1.1.5",
     "@firebase/database-compat": "2.1.7",
     "@firebase/database-types": "1.0.22",
-    "@firebase/util": "1.15.3"
+    "@firebase/util": "1.15.3",
+    "@grpc/grpc-js": "^1.14.7",
+    "glob": "^14.0.6",
+    "minimatch@^10.0.0": "^11.0.8",
+    "minimatch@^11.0.0": "^11.0.8"
   }
 }

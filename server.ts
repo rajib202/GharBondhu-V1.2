@@ -1,9 +1,18 @@
 import 'dotenv/config';
 import cookieParser from 'cookie-parser';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { IS_PRODUCTION, PORT } from './server/config.ts';
+import {
+  HAS_EXPLICIT_PORT_ENV,
+  HOST,
+  IS_PRODUCTION,
+  PORT,
+  checkUploadsDirHealth,
+  getMissingProductionEnvVars,
+  getServiceConfigStatus,
+} from './server/config.ts';
 import { closeDatabase, initDatabase } from './server/db/index.ts';
 import { attachSession, verifyMutationOrigin } from './server/middleware/auth.ts';
 import apiRoutes from './server/routes/api.ts';
@@ -18,7 +27,41 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 async function bootstrap() {
-  await initDatabase();
+  const modeLabel = IS_PRODUCTION ? 'production' : 'development';
+  console.log(
+    `[GharBondhu Startup] Stage 1/4: Booting (node=${process.version}, mode=${modeLabel}, port=${PORT}, portEnv=${HAS_EXPLICIT_PORT_ENV ? 'provided' : 'default'})`
+  );
+
+  const distPath = path.resolve(__dirname);
+  const staticDir = path.basename(distPath) === 'dist' ? distPath : path.resolve(process.cwd(), 'dist');
+  const staticIndexPath = path.join(staticDir, 'index.html');
+
+  const uploadsReady = checkUploadsDirHealth();
+  console.log(`[GharBondhu Startup] Uploads directory status: ${uploadsReady ? 'ready' : 'unavailable'}`);
+
+  const svcStatus = getServiceConfigStatus();
+  console.log(
+    `[GharBondhu Startup] Integrations configured: firebaseAuth=${svcStatus.firebaseConfigured}, fast2SmsEnv=${svcStatus.fast2SmsEnvConfigured}, dedicatedCompletionOtpSecret=${svcStatus.completionOtpDedicatedSecret}`
+  );
+
+  if (IS_PRODUCTION) {
+    const missingEnvNames = getMissingProductionEnvVars();
+    if (missingEnvNames.length > 0) {
+      console.error(
+        `[GharBondhu Startup] Missing required production environment variable(s): ${missingEnvNames.join(', ')}`
+      );
+    }
+    if (!fs.existsSync(staticIndexPath)) {
+      throw new Error(
+        'Production frontend build (dist/index.html) is missing. Run "npm run build" before "npm start".'
+      );
+    }
+    console.log('[GharBondhu Startup] Static frontend bundle verified: dist/index.html ready');
+  }
+
+  console.log('[GharBondhu Startup] Stage 2/4: Initializing database...');
+  const dbMode = await initDatabase();
+  console.log(`[GharBondhu Startup] Database initialized (dataMode=${dbMode})`);
 
   const app = express();
   app.set('trust proxy', 1);
@@ -135,9 +178,7 @@ ${urls
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(__dirname);
     // Support both running dist/server.js and tsx server.ts in production
-    const staticDir = path.basename(distPath) === 'dist' ? distPath : path.resolve(process.cwd(), 'dist');
     app.use(
       express.static(staticDir, {
         index: false,
@@ -161,13 +202,35 @@ ${urls
         return res.status(404).end();
       }
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-      return res.sendFile(path.join(staticDir, 'index.html'));
+      return res.sendFile(staticIndexPath);
     });
   }
 
-  const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[GharBondhu] Server listening on http://0.0.0.0:${PORT} (${IS_PRODUCTION ? 'production' : 'development'})`);
-    startDocExpiryBackgroundScheduler();
+  console.log(`[GharBondhu Startup] Stage 3/4: Binding HTTP server on ${HOST}:${PORT}...`);
+  const server = app.listen(PORT, HOST, () => {
+    console.log(
+      `[GharBondhu Startup] Stage 4/4: Server listening on http://${HOST}:${PORT} (${modeLabel}, node=${process.version})`
+    );
+    const schedulerDisabled =
+      process.env.DISABLE_BG_SCHEDULERS === 'true' || process.env.NODE_ENV === 'test';
+    try {
+      startDocExpiryBackgroundScheduler();
+      console.log(
+        `[GharBondhu Startup] Document expiry scheduler: ${schedulerDisabled ? 'disabled' : 'initialized'}`
+      );
+    } catch (err) {
+      console.error(
+        '[GharBondhu Startup] Document expiry scheduler initialization error:',
+        err instanceof Error ? err.message : err
+      );
+    }
+  });
+
+  server.on('error', (err: NodeJS.ErrnoException) => {
+    console.error(
+      `[GharBondhu Startup] HTTP bind failed on ${HOST}:${PORT} (${err.code || 'UNKNOWN'}): ${err.message}`
+    );
+    process.exit(1);
   });
 
   let shuttingDown = false;
@@ -191,7 +254,9 @@ ${urls
   process.once('SIGTERM', () => void shutdown('SIGTERM'));
 }
 
-bootstrap().catch((err) => {
-  console.error('[GharBondhu] Fatal startup error:', err);
+bootstrap().catch((err: unknown) => {
+  const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : '';
+  const msg = err instanceof Error ? err.message : String(err);
+  console.error(`[GharBondhu] Fatal startup error${code ? ` (${code})` : ''}: ${msg}`);
   process.exit(1);
 });

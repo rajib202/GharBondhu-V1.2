@@ -20,6 +20,36 @@ let cleanupTimer: NodeJS.Timeout | null = null;
  * - In DEVELOPMENT / PREVIEW (NODE_ENV !== production): connects to MySQL if configured,
  *   or runs in clearly-labeled in-memory Preview Demo Mode when MYSQL_* vars are unset.
  */
+const TRANSIENT_MYSQL_BOOT_CODES = new Set([
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'PROTOCOL_CONNECTION_LOST',
+]);
+
+async function pingWithRetry(candidate: MySQLDataStore, maxAttempts = 3, delayMs = 1500): Promise<void> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await candidate.ping();
+      return;
+    } catch (err) {
+      lastError = err;
+      const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : '';
+      if (!TRANSIENT_MYSQL_BOOT_CODES.has(code) || attempt === maxAttempts) {
+        throw err;
+      }
+      console.warn(
+        `[GharBondhu] MySQL connection attempt ${attempt}/${maxAttempts} failed (${code}); retrying in ${delayMs}ms...`
+      );
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw lastError;
+}
+
 export async function initDatabase(): Promise<'live' | 'demo'> {
   if (IS_PRODUCTION) {
     const missing = getMissingProductionEnvVars();
@@ -35,7 +65,12 @@ export async function initDatabase(): Promise<'live' | 'demo'> {
       );
     }
     const candidate = new MySQLDataStore();
-    await candidate.ping();
+    try {
+      await pingWithRetry(candidate);
+    } catch (err) {
+      await candidate.close().catch(() => {});
+      throw err;
+    }
     mysqlStore = candidate;
     scheduleSessionCleanup();
     console.log('[GharBondhu] Production mode active — connected to live MySQL database.');

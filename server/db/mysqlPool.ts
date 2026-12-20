@@ -169,7 +169,7 @@ export class MySQLDataStore {
   }
 
   async healthPing(): Promise<void> {
-    await this.pool.query('SELECT 1');
+    await this.pool.query({ sql: 'SELECT 1', timeout: 5000 });
   }
 
   getPool(): Pool {

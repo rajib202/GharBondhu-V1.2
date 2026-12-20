@@ -24,7 +24,14 @@ import {
   searchCatalogProviders,
   searchCatalogServices,
 } from '../../src/shared/search.ts';
-import { ALLOWED_UPLOAD_EXTENSIONS, BUSINESS_CONFIG, safeUploadPath } from '../config.ts';
+import {
+  ALLOWED_UPLOAD_EXTENSIONS,
+  BUSINESS_CONFIG,
+  IS_PRODUCTION,
+  checkUploadsDirHealth,
+  getServiceConfigStatus,
+  safeUploadPath,
+} from '../config.ts';
 import { assertStoreAvailable, checkDatabaseHealth, demoStore, getDataMode, mysqlStore } from '../db/index.ts';
 import { resolveCommissionRule } from '../db/marketplaceData.ts';
 import {
@@ -88,7 +95,7 @@ function getScopedCityId(req: AuthRequest): number | null {
 
 // Strictly refuse in-memory fallback for all operational routes when running in production
 router.use((req, res, next) => {
-  if (req.path === '/health') return next();
+  if (req.path === '/health' || req.path === '/ready') return next();
   try {
     assertStoreAvailable();
     return next();
@@ -97,16 +104,42 @@ router.use((req, res, next) => {
   }
 });
 
-// ---------- Public Health, Locations, Catalog & Safe Providers ----------
-router.get('/health', async (_req, res) => {
+// ---------- Public Health, Readiness, Locations, Catalog & Safe Providers ----------
+async function handleHealthCheck(_req: AuthRequest, res: Response) {
   const health = await checkDatabaseHealth();
-  res.status(health.ok ? 200 : 503).json({
-    ok: health.ok,
+  const svc = getServiceConfigStatus();
+  const uploadsReady = checkUploadsDirHealth();
+  const distIndexReady =
+    fs.existsSync(path.resolve(process.cwd(), 'dist', 'index.html')) ||
+    fs.existsSync(path.resolve(import.meta.dirname, 'index.html'));
+  const staticAssetsReady = IS_PRODUCTION ? distIndexReady : true;
+  const ok = IS_PRODUCTION
+    ? health.ok && health.mysqlConnected && svc.coreEnvReady && uploadsReady && staticAssetsReady
+    : health.ok && uploadsReady;
+
+  res.status(ok ? 200 : 503).json({
+    ok,
+    status: ok ? 'healthy' : 'unavailable',
     brand: 'GharBondhu',
+    processAlive: true,
     dataMode: health.dataMode,
     mysqlConnected: health.mysqlConnected,
+    database: {
+      connected: health.mysqlConnected,
+      mode: health.dataMode,
+    },
+    servicesConfigured: {
+      coreEnvReady: svc.coreEnvReady,
+      staticAssetsReady: distIndexReady,
+      uploadsReady,
+      firebaseAuth: svc.firebaseConfigured,
+    },
+    timestamp: new Date().toISOString(),
   });
-});
+}
+
+router.get('/health', handleHealthCheck);
+router.get('/ready', handleHealthCheck);
 
 router.get('/locations', async (_req, res) => {
   try {
